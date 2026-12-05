@@ -5,39 +5,86 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PhantomHEN 14.04</title>
     <style>
+        * { box-sizing: border-box; }
         body { margin: 0; background: #000; color: #0f0; font-family: 'Courier New', monospace; overflow: hidden; }
         canvas { position: fixed; top: 0; left: 0; z-index: 0; }
-        .content { position: relative; z-index: 1; text-align: center; padding-top: 20vh; }
-        h1 { font-size: 3em; text-shadow: 0 0 15px #0f0; letter-spacing: 5px; margin: 0; }
-        p { font-size: 1.2em; color: #888; margin-top: 10px; }
-        button { 
-            font-size: 1.5em; padding: 20px 50px; background: transparent; color: #0f0; 
-            border: 2px solid #0f0; cursor: pointer; margin-top: 30px; font-family: inherit;
-            text-transform: uppercase; letter-spacing: 2px; transition: all 0.2s;
+        .content { 
+            position: relative; z-index: 1; text-align: center; padding-top: 15vh;
+            min-height: 100vh; display: flex; flex-direction: column; align-items: center;
         }
-        button:hover { background: #0f0; color: #000; box-shadow: 0 0 20px #0f0; }
-        #count { font-size: 1.2em; margin-top: 20px; color: #0f0; }
+        h1 { 
+            font-size: 3.5em; text-shadow: 0 0 20px #0f0, 0 0 40px #0f0; 
+            letter-spacing: 8px; margin: 0; animation: glow 2s ease-in-out infinite alternate;
+        }
+        @keyframes glow {
+            from { text-shadow: 0 0 15px #0f0, 0 0 30px #0f0; }
+            to { text-shadow: 0 0 25px #0f0, 0 0 50px #0f0, 0 0 70px #0f0; }
+        }
+        .sub { font-size: 1.1em; color: #0a0; margin-top: 8px; letter-spacing: 2px; }
+        .status { 
+            font-size: 1em; margin-top: 30px; color: #0f0; 
+            padding: 10px 20px; border: 1px solid #0f0; display: inline-block;
+            background: rgba(0, 255, 0, 0.05);
+        }
+        .launch-btn { 
+            font-size: 1.4em; padding: 20px 60px; background: transparent; color: #0f0; 
+            border: 2px solid #0f0; cursor: pointer; margin-top: 40px; font-family: inherit;
+            text-transform: uppercase; letter-spacing: 3px; transition: all 0.2s;
+            text-decoration: none; display: inline-block;
+        }
+        .launch-btn:hover { 
+            background: #0f0; color: #000; 
+            box-shadow: 0 0 30px #0f0, inset 0 0 20px rgba(0,0,0,0.3);
+        }
+        .warn { 
+            color: #ff0; border-color: #ff0; margin-top: 30px; 
+            font-size: 0.95em; max-width: 600px; text-align: center; line-height: 1.6;
+            padding: 15px; border: 1px dashed #ff0; background: rgba(255, 255, 0, 0.05);
+        }
+        .error-box {
+            color: #f33; border-color: #f33; margin-top: 30px; 
+            font-size: 1em; max-width: 600px; text-align: center; line-height: 1.6;
+            padding: 20px; border: 2px solid #f33; background: rgba(255, 50, 50, 0.1);
+        }
     </style>
 </head>
 <body>
     <canvas id="matrix"></canvas>
     <div class="content">
         <h1>PHANTOMHEN</h1>
-        <p>PS4 14.00 / 14.02 / 14.04 WebKit + Kernel Exploit</p>
-        <div id="count">Initializing...</div>
+        <div class="sub">PS4 14.00 / 14.02 / 14.04 — WEBKIT + KERNEL</div>
+        <div class="status" id="status">Ready to launch</div>
+        
+        <a href="launch.html?v=hen184-1404-v3&log=1&afterglow=run&mode=kpstep&g=drain:16&g=drainsz:0x4000" id="startBtn" class="launch-btn">LAUNCH PHANTOMHEN</a>
+        
+        <div class="warn" id="instructions">
+            ⚠️ MUST BE RUN OVER HTTP, NOT FILE://<br>
+            1. Open terminal/command prompt in this folder.<br>
+            2. Run: <b>python -m http.server 80</b><br>
+            3. On your PS4 browser, go to: <b>http://YOUR_PC_IP</b>
+        </div>
     </div>
 
     <script>
-        // MATRIX BACKGROUND
+    // ============================================================================
+    // MATRIX BACKGROUND (Zero dependencies, instant load)
+    // ============================================================================
+    (function() {
         const canvas = document.getElementById("matrix");
         const ctx = canvas.getContext("2d");
-        canvas.height = window.innerHeight;
-        canvas.width = window.innerWidth;
-        const letters = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        function resize() {
+            canvas.height = window.innerHeight;
+            canvas.width = window.innerWidth;
+        }
+        resize();
+        window.addEventListener("resize", resize);
+        
+        const letters = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZアイウエオカキクケコ";
         const fontSize = 14;
-        const columns = canvas.width / fontSize;
+        let columns = Math.floor(canvas.width / fontSize);
         const drops = [];
-        for (let x = 0; x < columns; x++) drops[x] = 1;
+        for (let x = 0; x < columns; x++) drops[x] = Math.random() * -100;
+        
         function draw() {
             ctx.fillStyle = "rgba(0, 0, 0, 0.05)";
             ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -46,36 +93,44 @@
             for (let i = 0; i < drops.length; i++) {
                 const text = letters[Math.floor(Math.random() * letters.length)];
                 ctx.fillText(text, i * fontSize, drops[i] * fontSize);
-                if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) drops[i] = 0;
+                if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+                    drops[i] = 0;
+                }
                 drops[i]++;
             }
         }
         setInterval(draw, 33);
-        window.addEventListener("resize", () => {
-            canvas.height = window.innerHeight;
-            canvas.width = window.innerWidth;
-        });
+    })();
 
-        // LAUNCH LOGIC
-        const countEl = document.getElementById("count");
-        const content = document.querySelector(".content");
-        const DEST = "launch.html?v=hen184-1404-v3&log=1&afterglow=run&mode=kpstep&g=drain:16&g=drainsz:0x4000";
+    // ============================================================================
+    // ENVIRONMENT LOCK (Prevents the "stuck" hang by blocking bad environments)
+    // ============================================================================
+    (function() {
+        const instructions = document.getElementById("instructions");
+        const status = document.getElementById("status");
+        const btn = document.getElementById("startBtn");
         
-        const btn = document.createElement("button");
-        btn.id = "startBtn";
-        btn.textContent = "LAUNCH PHANTOMHEN";
-        btn.style.display = "none";
-        if (content) content.appendChild(btn);
-
-        function go() {
-            if (countEl) countEl.textContent = "[ PHANTOMHEN LAUNCHING ]";
-            if (btn) btn.disabled = true;
-            location.href = DEST;
+        const isFile = location.protocol === "file:";
+        const isGithub = location.hostname.includes("github") || location.hostname.includes("github.io");
+        
+        if (isFile || isGithub) {
+            status.textContent = isFile ? "ERROR: Open via HTTP, not file://" : "ERROR: GitHub Pages is blocked";
+            status.style.color = "#f33";
+            status.style.borderColor = "#f33";
+            status.style.background = "rgba(255, 50, 50, 0.1)";
+            
+            btn.style.borderColor = "#555";
+            btn.style.color = "#555";
+            btn.style.pointerEvents = "none";
+            btn.style.opacity = "0.3";
+            btn.removeAttribute("href");
+            
+            instructions.className = "error-box";
+            instructions.innerHTML = isFile 
+                ? "You are opening this file directly. The PS4 browser blocks local file exploits and module loading.<br><br><b>FIX:</b><br>1. Open terminal in this folder.<br>2. Run: <b>python -m http.server 80</b><br>3. On PS4, go to: <b>http://YOUR_PC_IP</b>"
+                : "GitHub Pages blocks the required ES module loading and fetch requests for this exploit chain.<br><br><b>FIX:</b><br>You MUST download this folder and host it locally on your own network using a simple HTTP server (like Python or Node).";
         }
-
-        btn.style.display = "";
-        btn.addEventListener("click", go);
-        if (countEl) countEl.textContent = "PhantomHEN ready. Click to begin.";
+    })();
     </script>
 </body>
 </html>
