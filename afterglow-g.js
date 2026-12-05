@@ -51,6 +51,7 @@ const K_1404 = {
 // module-level fw flag; set by attempt() before any loadPayload call
 let _is1404 = false;
 let _kqDevice = null;   // path of a device with kqfilter support (found by scan)
+let _kqFilter = 0xFFFF; // EVFILT_READ; 0xFFFE when a device only supports WRITE
 
 /* offsets into libSceLibcInternal, with the bytes that must be found there */
 const GADGETS = {
@@ -1155,13 +1156,15 @@ async function attempt(ctx, opts) {
             const mfd = sc(S.open, cstr(cpath).at, 0).i32;
             if (mfd >= 0) extras.push(mfd); else break;
           }
-          say("[kq-probe] " + cpath + " " + tag + " multi=" + (extras.length + 1) + " *** HIT ***");
-          for (let mi = 0; mi < extras.length; mi++) sc(S.close, extras[mi]);
-          // store first device with kqfilter + multi-open for use in take()
-          if (!_kqDevice && rr === 0 && extras.length >= 1) {
-            _kqDevice = cpath;
-            say("[kq-probe] >>> selected " + cpath + " as UAF device (kqfilter + multi-open)");
-          }
+               say("[kq-probe] " + cpath + " " + tag + " multi=" + (extras.length + 1) + " *** HIT ***");
+      for (let mi = 0; mi < extras.length; mi++) sc(S.close, extras[mi]);
+      // store first device with any kqfilter — single-open is fine for the UAF
+      if (!_kqDevice && (rr === 0 || wr === 0)) {
+        _kqDevice = cpath;
+        _kqFilter = (rr === 0) ? 0xFFFF : 0xFFFE;
+        say("[kq-probe] >>> selected " + cpath +
+            " filter=" + (_kqFilter === 0xFFFF ? "READ" : "WRITE") + " (single-open allowed)");
+      }
         } else {
           say("[kq-probe] " + cpath + " " + tag);
         }
