@@ -1208,7 +1208,13 @@ async function attempt(ctx, opts) {
       }
 
       // --- 4. expanded device scan with both EVFILT_READ and EVFILT_WRITE ---
-      const kqCandidates = [
+       const kqCandidates = [
+  "/dev/dipsw",          // the real APM/dipsw trigger (was missing)
+  // 14.04 cdevsw scan: renamed dipsw successor — top priority
+  "/dev/dipsw_dev",
+  // original candidates
+  "/dev/apm", "/dev/notification0", "/dev/notification1",
+  ...
         // 14.04 cdevsw scan: renamed dipsw successor — top priority
         "/dev/dipsw_dev",
         // original candidates
