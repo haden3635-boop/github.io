@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PhantomHEN - Executing</title>
+    <style>
+        body { background: #000; color: #0f0; font-family: 'Courier New', monospace; padding: 20px; font-size: 14px; margin: 0; }
+        #state { font-size: 1.5em; margin-bottom: 10px; font-weight: bold; text-shadow: 0 0 5px #0f0; }
+        #ramBox { font-size: 0.9em; color: #666; margin-bottom: 15px; border-bottom: 1px solid #333; padding-bottom: 10px; }
+        #out { 
+            white-space: pre-wrap; word-wrap: break-word; max-height: 65vh; overflow-y: auto; 
+            background: #0a0a0a; padding: 15px; border: 1px solid #0f0; font-size: 12px; line-height: 1.4;
+        }
+        #msg { font-size: 1.2em; margin-top: 15px; font-weight: bold; }
+        .warn { color: #ff0; }
+        .done { color: #0f0; text-shadow: 0 0 10px #0f0; }
+        .fail { color: #f33; text-shadow: 0 0 10px #f33; }
+        .log { background: #000; }
+        .notice { color: #f33; font-size: 1.5em; text-align: center; margin-top: 20px; animation: blink 1s infinite; }
+        @keyframes blink { 50% { opacity: 0.5; } }
+    </style>
+</head>
+<body>
+    <div id="state">Waiting...</div>
+    <div id="ramBox">Memory: ...</div>
+    <div id="out"></div>
+    <div id="msg"></div>
+    <script type="module" src="jb-g.js"></script>
+</body>
+</html>
