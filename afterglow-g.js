@@ -1802,20 +1802,28 @@ async function attempt(ctx, opts) {
 /* ------------------------------------------------------- Payload Loader */
 
 async /* REPLACE THE EXISTING fetchBytes FUNCTION WITH THIS: */
-function fetchBytes(url, tag) {
-  return new Promise(function(resolve) {
-    const xhr = new XMLHttpRequest();
-    // Append timestamp to bypass PS4's aggressive GitHub Pages cache
-    xhr.open('GET', url + '?nocache=' + Date.now(), true);
-    xhr.responseType = 'arraybuffer';
-    
-    xhr.onload = function() {
-      if (xhr.status === 200 || xhr.status === 0) {
-        resolve(new Uint8Array(xhr.response));
-      } else {
-        say("[" + tag + "] " + url + " HTTP " + xhr.status);
-        resolve(null);
-      }
+function embeddedBytes(url) {
+  try {
+    if (!globalThis.HEN_PAYLOAD_B64) return null;
+    if (url !== "hen1402_184.bin" && url !== "hen1404.bin") return null;
+    const bin = atob(globalThis.HEN_PAYLOAD_B64);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  } catch (e) { return null; }
+}
+async function fetchBytes(url, tag) {
+  try {
+    const r = await fetch(url + (url.indexOf("?") < 0 ? "?" : "&") + "_=" + Date.now());
+    if (r.ok) return new Uint8Array(await r.arrayBuffer());
+    say("[" + tag + "] " + url + " HTTP " + r.status);
+  } catch (e) {
+    say("[" + tag + "] " + url + " unreachable: " + (e && e.message));
+  }
+  const emb = embeddedBytes(url);
+  if (emb) { say("[" + tag + "] " + url + " served from embedded copy (" + emb.length + " bytes)"); return emb; }
+  return null;
+}
     };
     
     xhr.onerror = function() {
