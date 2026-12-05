@@ -1,893 +1,11 @@
 <!DOCTYPE html>
 <!--
-  PHANTOMHEN // CONTROL DECK — single-file host for the afterglow chain.
-  1. Put this index.html next to: core.js mem.js int64.js ps4_offsets.js afterglow-g.js jb-g.js
-  2. Host the folder (python -m http.server 80  ·or·  GitHub Pages). No .bin upload needed.
-  3. Drop hen1404.bin / hen1402_184.bin into the VAULT below, then press LAUNCH.
-     The vault serves payloads to the exploit from this browser — 404s are impossible.
--->
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>NOOBHEN // CONTROL DECK</title>
-<style>
-:root{
-  --bg:#040906; --bg2:#071209; --surface:#0a1710; --surface2:#0e1f15; --overlay:#122a1c;
-  --line:#1c3a28; --line2:#2c5a3e;
-  --acc:#2bff88; --acc-dim:#17c964; --acc2:#9dffc4; --acc-ink:#03130a;
-  --amber:#ffb020; --cyan:#38e1ff; --magenta:#ff3d81; --danger:#ff4d4d; --info:#38e1ff;
-  --text:#dcffe9; --muted:#79b294; --faint:#4d7a62;
-  --warm:#241a0c; --cool:#0b1a16;
-  --glow:6px; --rain-cell:18px;
-  --mono:"Cascadia Code","JetBrains Mono","Fira Code","Courier New",monospace;
-}
-*{box-sizing:border-box;margin:0;padding:0}
-html{scroll-behavior:smooth}
-body{
-  background:var(--bg); color:var(--text); font-family:var(--mono);
-  font-size:14px; line-height:1.5; min-height:100vh; overflow-x:hidden;
-}
-body.theme-amber{--acc:#ffb020;--acc-dim:#d98f0a;--acc2:#ffd98a;--acc-ink:#1a1002;--line:#3a2c14;--line2:#5a4420;--surface:#171006;--surface2:#1f1608;--overlay:#2a1e0c;--bg:#0a0703;--bg2:#120c04;--muted:#b29468;--faint:#7a6244;--text:#ffefd8}
-body.theme-cyan{--acc:#38e1ff;--acc-dim:#0fb4d9;--acc2:#a8f0ff;--acc-ink:#02131a;--line:#14333a;--line2:#20505a;--surface:#061417;--surface2:#081c20;--overlay:#0c262c;--bg:#03080a;--bg2:#041014;--muted:#68a4b2;--faint:#446e7a;--text:#d8f6ff}
-body.theme-magenta{--acc:#ff3d81;--acc-dim:#d91a5f;--acc2:#ffa8c6;--acc-ink:#1a020c;--line:#3a1424;--line2:#5a2038;--surface:#170610;--surface2:#1f0816;--overlay:#2a0c1e;--bg:#0a0306;--bg2:#120409;--muted:#b26886;--faint:#7a4458;--text:#ffd8e6}
-
-/* ---------- layered background ---------- */
-#rain{position:fixed;inset:0;z-index:0;opacity:.5}
-.bg-aurora{position:fixed;inset:0;z-index:0;pointer-events:none;
-  background:
-    radial-gradient(60% 45% at 12% -5%, color-mix(in srgb, var(--acc) 14%, transparent), transparent 70%),
-    radial-gradient(50% 40% at 95% 10%, color-mix(in srgb, var(--cyan) 9%, transparent), transparent 70%),
-    radial-gradient(55% 50% at 50% 110%, color-mix(in srgb, var(--magenta) 7%, transparent), transparent 70%),
-    linear-gradient(180deg, var(--bg2), var(--bg) 40%);
-}
-body.no-aurora .bg-aurora{display:none}
-.scanlines{position:fixed;inset:0;z-index:3;pointer-events:none;mix-blend-mode:overlay;opacity:.5;
-  background:repeating-linear-gradient(0deg, rgba(0,0,0,.35) 0 1px, transparent 1px 3px);}
-body.no-scan .scanlines{display:none}
-.vignette{position:fixed;inset:0;z-index:3;pointer-events:none;
-  background:radial-gradient(120% 90% at 50% 40%, transparent 55%, rgba(0,0,0,.55));}
-
-/* ---------- scrollbars ---------- */
-::-webkit-scrollbar{width:10px;height:10px}
-::-webkit-scrollbar-track{background:var(--surface)}
-::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--acc-dim),var(--line2));border:2px solid var(--surface);border-radius:6px}
-::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,var(--acc),var(--acc-dim))}
-*{scrollbar-width:thin;scrollbar-color:var(--acc-dim) var(--surface)}
-
-/* ---------- topbar ---------- */
-.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;
-  padding:12px 20px;border-bottom:1px solid var(--line);
-  background:color-mix(in srgb, var(--bg) 82%, transparent);backdrop-filter:blur(10px);}
-.brand{display:flex;align-items:baseline;gap:10px;white-space:nowrap}
-.brand b{font-size:19px;letter-spacing:4px;color:var(--acc);
-  text-shadow:0 0 var(--glow) color-mix(in srgb, var(--acc) 70%, transparent);}
-.brand span{color:var(--faint);font-size:11px;letter-spacing:2px}
-.chip{font-size:11px;letter-spacing:1px;padding:4px 10px;border:1px solid var(--line2);
-  border-radius:999px;color:var(--muted);background:var(--surface);white-space:nowrap}
-.chip.ok{color:var(--acc);border-color:var(--acc-dim)}
-.chip.warn{color:var(--amber);border-color:var(--amber)}
-.chip.bad{color:var(--danger);border-color:var(--danger)}
-.topbar .spacer{flex:1}
-.iconbtn{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12px;
-  letter-spacing:1px;color:var(--text);background:var(--surface);border:1px solid var(--line2);
-  border-radius:8px;padding:8px 12px;cursor:pointer;transition:.15s}
-.iconbtn:hover{border-color:var(--acc);box-shadow:0 0 12px color-mix(in srgb,var(--acc) 35%,transparent)}
-.iconbtn:active{transform:scale(.96)}
-.dot{width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 8px var(--acc)}
-.dot.off{background:var(--faint);box-shadow:none}
-
-/* ---------- layout ---------- */
-.wrap{position:relative;z-index:5;max-width:1440px;margin:0 auto;padding:22px 20px 60px;
-  display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
-@media(max-width:1020px){.wrap{grid-template-columns:1fr}}
-.col{display:flex;flex-direction:column;gap:20px;min-width:0}
-
-.card{background:linear-gradient(160deg,var(--surface2),var(--surface) 55%);
-  border:1px solid var(--line);border-radius:14px;padding:18px;position:relative;overflow:hidden;
-  animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
-.card::before{content:"";position:absolute;inset:0 0 auto 0;height:2px;
-  background:linear-gradient(90deg,transparent,var(--acc),var(--cyan),var(--magenta),transparent);opacity:.7}
-.card:nth-child(2){animation-delay:.06s}.card:nth-child(3){animation-delay:.12s}
-.card:nth-child(4){animation-delay:.18s}.card:nth-child(5){animation-delay:.24s}
-@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-@media(prefers-reduced-motion:reduce){.card{animation:none}}
-.card h2{font-size:12px;letter-spacing:3px;color:var(--acc);margin-bottom:12px;
-  display:flex;align-items:center;gap:10px}
-.card h2 .sub{color:var(--faint);letter-spacing:1px;font-weight:normal;font-size:11px}
-.hint{color:var(--muted);font-size:12px}
-.hint b{color:var(--text)}
-code.k{background:var(--overlay);border:1px solid var(--line);border-radius:5px;padding:1px 6px;color:var(--acc2);font-size:12px}
-
-/* ---------- launch ---------- */
-.launchrow{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
-#launchBtn{flex:1;min-width:240px;min-height:76px;font-family:var(--mono);font-size:20px;letter-spacing:4px;
-  color:var(--acc-ink);background:linear-gradient(135deg,var(--acc),var(--acc-dim) 60%,var(--cyan));
-  border:none;border-radius:12px;cursor:pointer;position:relative;transition:.15s;
-  box-shadow:0 0 24px color-mix(in srgb,var(--acc) 45%,transparent), inset 0 0 0 1px rgba(255,255,255,.25);}
-#launchBtn:hover:not(:disabled){filter:brightness(1.12);box-shadow:0 0 40px color-mix(in srgb,var(--acc) 65%,transparent)}
-#launchBtn:active:not(:disabled){transform:scale(.98)}
-#launchBtn:disabled{background:var(--overlay);color:var(--faint);cursor:not-allowed;box-shadow:none;border:1px dashed var(--line2)}
-#launchBtn.ready::after{content:"";position:absolute;inset:-6px;border-radius:16px;border:1px solid var(--acc);
-  animation:pulse 1.6s ease-out infinite;pointer-events:none}
-@keyframes pulse{from{opacity:.8;transform:scale(.98)}to{opacity:0;transform:scale(1.06)}}
-.launchmeta{display:flex;flex-direction:column;gap:6px;min-width:220px}
-.stages{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px}
-.stage{font-size:10px;letter-spacing:1px;padding:5px 9px;border-radius:6px;border:1px solid var(--line);
-  color:var(--faint);background:var(--bg2);transition:.2s}
-.stage.lit{color:var(--acc-ink);background:var(--acc);border-color:var(--acc);box-shadow:0 0 10px color-mix(in srgb,var(--acc) 60%,transparent)}
-.stage.err{color:#fff;background:var(--danger);border-color:var(--danger)}
-.urlpreview{margin-top:12px;font-size:11px;color:var(--faint);word-break:break-all;
-  background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
-.urlpreview b{color:var(--cyan)}
-
-/* ---------- console ---------- */
-#state{font-size:15px;letter-spacing:2px;color:var(--amber);margin-bottom:6px;min-height:22px}
-#state.done{color:var(--acc)} #state.fail{color:var(--danger)}
-#ramBox{font-size:11px;color:var(--faint);border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:10px}
-#out{white-space:pre-wrap;word-break:break-word;background:var(--bg2);border:1px solid var(--line);
-  border-radius:10px;padding:12px;font-size:12px;line-height:1.55;max-height:420px;overflow-y:auto;
-  color:var(--acc2);min-height:120px;text-shadow:0 0 calc(var(--glow) * .5) color-mix(in srgb,var(--acc) 35%,transparent)}
-#msg{margin-top:10px;font-size:13px;color:var(--amber);min-height:18px}
-.notice{color:#fff;background:var(--danger);border-radius:8px;padding:10px;margin-top:10px;letter-spacing:1px}
-
-/* ---------- preflight ---------- */
-.filelist{display:flex;flex-direction:column;gap:6px}
-.filerow{display:flex;align-items:center;gap:10px;background:var(--bg2);border:1px solid var(--line);
-  border-radius:8px;padding:8px 10px;font-size:12px}
-.filerow .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.badge{font-size:10px;letter-spacing:1px;padding:3px 8px;border-radius:5px;white-space:nowrap}
-.badge.ok{background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--acc);border:1px solid var(--acc-dim)}
-.badge.warn{background:color-mix(in srgb,var(--amber) 18%,transparent);color:var(--amber);border:1px solid var(--amber)}
-.badge.bad{background:color-mix(in srgb,var(--danger) 18%,transparent);color:var(--danger);border:1px solid var(--danger)}
-.badge.wait{background:var(--overlay);color:var(--faint);border:1px solid var(--line)}
-.fileerr{font-size:11px;color:var(--danger);padding:2px 10px 6px 30px;word-break:break-word}
-.rowbtns{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
-
-/* ---------- vault & repair dropzones ---------- */
-.drop{border:2px dashed var(--line2);border-radius:12px;padding:22px;text-align:center;cursor:pointer;
-  transition:.2s;background:var(--bg2)}
-.drop:hover,.drop.over{border-color:var(--acc);background:var(--overlay);box-shadow:0 0 18px color-mix(in srgb,var(--acc) 25%,transparent) inset}
-.drop b{color:var(--acc);letter-spacing:2px}
-.drop p{color:var(--muted);font-size:12px;margin-top:6px}
-.vlist{display:flex;flex-direction:column;gap:6px;margin-top:12px}
-.vrow{display:flex;align-items:center;gap:10px;background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px}
-.vrow .nm{flex:1;color:var(--acc2)}
-.vrow .meta{color:var(--faint);font-size:11px}
-.xbtn{background:none;border:1px solid var(--line2);color:var(--muted);border-radius:6px;width:26px;height:26px;cursor:pointer;font-family:var(--mono)}
-.xbtn:hover{border-color:var(--danger);color:var(--danger)}
-.repairfind{margin-top:10px;font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
-.repairfind b{color:var(--amber)}
-
-/* ---------- controls aside ---------- */
-aside .card{position:sticky;top:76px}
-@media(max-width:1020px){aside .card{position:static}}
-.ctl{display:flex;flex-direction:column;gap:14px}
-.ctlgroup{border-top:1px solid var(--line);padding-top:12px}
-.ctlgroup:first-child{border-top:none;padding-top:0}
-.ctlgroup h3{font-size:10px;letter-spacing:3px;color:var(--faint);margin-bottom:10px}
-.crow{display:flex;align-items:center;gap:10px;margin-bottom:10px}
-.crow label{flex:1;font-size:12px;color:var(--muted)}
-.crow output{font-size:12px;color:var(--acc);min-width:52px;text-align:right}
-input[type=range]{flex:1.4;-webkit-appearance:none;appearance:none;height:4px;border-radius:2px;
-  background:linear-gradient(90deg,var(--acc-dim),var(--line2));outline:none;cursor:pointer}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;
-  background:var(--acc);border:2px solid var(--acc-ink);box-shadow:0 0 8px var(--acc);cursor:grab}
-input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--acc);border:2px solid var(--acc-ink);box-shadow:0 0 8px var(--acc)}
-select{font-family:var(--mono);font-size:12px;color:var(--text);background:var(--overlay);
-  border:1px solid var(--line2);border-radius:7px;padding:6px 8px;cursor:pointer;max-width:150px}
-select:hover{border-color:var(--acc)}
-.toggle{position:relative;width:42px;height:22px;border-radius:999px;background:var(--overlay);
-  border:1px solid var(--line2);cursor:pointer;transition:.2s;flex:none}
-.toggle::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;
-  background:var(--faint);transition:.2s}
-.toggle.on{background:color-mix(in srgb,var(--acc) 30%,transparent);border-color:var(--acc)}
-.toggle.on::after{left:22px;background:var(--acc);box-shadow:0 0 8px var(--acc)}
-.swatches{display:flex;gap:8px}
-.swatch{width:30px;height:30px;border-radius:8px;cursor:pointer;border:2px solid transparent;transition:.15s}
-.swatch:hover{transform:scale(1.1)}
-.swatch.sel{border-color:#fff;box-shadow:0 0 10px currentColor}
-.sw-green{background:linear-gradient(135deg,#2bff88,#0fb46a);color:#2bff88}
-.sw-amber{background:linear-gradient(135deg,#ffb020,#d96a0a);color:#ffb020}
-.sw-cyan{background:linear-gradient(135deg,#38e1ff,#0f7ad9);color:#38e1ff}
-.sw-magenta{background:linear-gradient(135deg,#ff3d81,#b01ad9);color:#ff3d81}
-.actionrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
-.abtn{font-family:var(--mono);font-size:11px;letter-spacing:1px;padding:10px 8px;border-radius:8px;cursor:pointer;
-  background:var(--overlay);color:var(--text);border:1px solid var(--line2);transition:.15s}
-.abtn:hover{border-color:var(--acc);color:var(--acc);box-shadow:0 0 10px color-mix(in srgb,var(--acc) 30%,transparent)}
-.abtn:active{transform:scale(.96)}
-.abtn.primary{background:linear-gradient(135deg,var(--acc-dim),var(--acc));color:var(--acc-ink);border:none;font-weight:bold}
-.abtn.primary:hover{filter:brightness(1.1);color:var(--acc-ink)}
-
-/* ---------- toasts / footer ---------- */
-#toasts{position:fixed;right:16px;bottom:16px;z-index:50;display:flex;flex-direction:column;gap:8px;max-width:340px}
-.toast{background:var(--overlay);border:1px solid var(--line2);border-left:4px solid var(--acc);
-  border-radius:8px;padding:10px 14px;font-size:12px;color:var(--text);
-  box-shadow:0 8px 24px rgba(0,0,0,.5);animation:tin .25s ease both}
-.toast.warn{border-left-color:var(--amber)} .toast.bad{border-left-color:var(--danger)} .toast.info{border-left-color:var(--cyan)}
-@keyframes tin{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:none}}
-footer{position:relative;z-index:5;text-align:center;color:var(--faint);font-size:11px;padding:0 20px 30px;letter-spacing:1px}
-footer code.k{font-size:11px}
-.runmode .deck-only{display:none}
-.runmode .wrap{grid-template-columns:1fr}
-.backlink{font-size:12px;color:var(--cyan);text-decoration:none;border:1px solid var(--line2);border-radius:8px;padding:8px 12px}
-.backlink:hover{border-color:var(--cyan)}
-.experimental{margin-top:12px;font-size:11px;color:var(--amber);background:color-mix(in srgb,var(--amber) 8%,transparent);
-  border:1px solid color-mix(in srgb,var(--amber) 40%,transparent);border-radius:8px;padding:8px 10px}
-</style>
-</head>
-<body class="theme-green">
-<canvas id="rain"></canvas>
-<div class="bg-aurora"></div>
-<div class="scanlines"></div>
-<div class="vignette"></div>
-
-<header class="topbar">
-  <div class="brand"><b>NOOBHEN</b><span>// CONTROL DECK</span></div>
-  <span class="chip" id="fwChip">detecting…</span>
-  <span class="chip" id="envChip">…</span>
-  <div class="spacer"></div>
-  <a class="backlink deck-only" id="helpLink" href="#vault">payload vault ↓</a>
-  <a class="backlink" id="backDeck" href="index.html" style="display:none">← deck</a>
-  <button class="iconbtn" id="soundBtn"><span class="dot" id="soundDot"></span><span id="soundLbl">SOUND ON</span></button>
-</header>
-
-<div class="wrap">
-  <div class="col">
-
-    <!-- LAUNCH -->
-    <section class="card">
-      <h2>LAUNCH <span class="sub">one press · everything pre-wired</span></h2>
-      <div class="launchrow">
-        <button id="launchBtn" disabled>CHECKING FILES…</button>
-        <div class="launchmeta">
-          <span class="hint" id="readyLine">running preflight…</span>
-          <span class="hint" id="vaultLine">vault: empty</span>
-        </div>
-      </div>
-      <div class="stages" id="stages">
-        <span class="stage" data-s="primitive">PRIMITIVE</span>
-        <span class="stage" data-s="bases">BASES</span>
-        <span class="stage" data-s="gadgets">GADGETS</span>
-        <span class="stage" data-s="kernel">KERNEL</span>
-        <span class="stage" data-s="patch">PATCH</span>
-        <span class="stage" data-s="root">ROOT</span>
-        <span class="stage" data-s="hen">HEN</span>
-      </div>
-      <div class="urlpreview deck-only" id="urlPreview"></div>
-      <div class="experimental deck-only" id="expNote">14.04 note: kernel .text patches are carried from 14.02 and marked UNVERIFIED in your offsets table; the chain byte-guards every site before writing. Native hen1404.bin is preferred; hen1402_184.bin is the wired fallback.</div>
-    </section>
-
-    <!-- CONSOLE -->
-    <section class="card">
-      <h2>CONSOLE <span class="sub" id="consoleSub">standby — output appears here on launch</span></h2>
-      <div id="state">Waiting…</div>
-      <div id="ramBox">JS heap: N/A | core: N/A</div>
-      <pre id="out"></pre>
-      <div id="msg"></div>
-    </section>
-
-    <!-- PREFLIGHT -->
-    <section class="card deck-only">
-      <h2>PREFLIGHT <span class="sub">presence + real syntax parse of every module</span></h2>
-      <div class="filelist" id="fileList"></div>
-      <div class="rowbtns">
-        <button class="abtn" id="recheckBtn">↻ RE-RUN CHECKS</button>
-        <button class="abtn" id="copyUrlBtn">⧉ COPY LAUNCH URL</button>
-      </div>
-    </section>
-
-    <!-- VAULT -->
-    <section class="card deck-only" id="vault">
-      <h2>PAYLOAD VAULT <span class="sub">served from this browser — no .bin upload, no 404s</span></h2>
-      <div class="drop" id="binDrop">
-        <b>DROP hen1404.bin / hen1402_184.bin</b>
-        <p>or click to pick · validated (first byte must be 0xE9) · stored in IndexedDB on this origin · injected into the exploit's fetch/XHR at launch</p>
-      </div>
-      <input type="file" id="binInput" accept=".bin,application/octet-stream" multiple hidden>
-      <div class="vlist" id="vaultList"></div>
-    </section>
-
-    <!-- REPAIR -->
-    <section class="card deck-only">
-      <h2>REPAIR BENCH <span class="sub">fix copy-paste mangling in one click</span></h2>
-      <div class="drop" id="jsDrop">
-        <b>DROP A MANGLED .js</b>
-        <p>detects <code class="k">&gt; &gt; &gt;</code> <code class="k">&amp; &amp;</code> <code class="k">= &gt;</code> <code class="k">tr ue</code>, stray spaces in filenames, and BOOTSTRAP strings missing <code class="k">+</code> — then downloads the repaired file for re-upload</p>
-      </div>
-      <input type="file" id="jsInput" accept=".js,text/javascript" hidden>
-      <div class="repairfind" id="repairFind"></div>
-      <div class="rowbtns" id="repairActions" style="display:none">
-        <button class="abtn primary" id="repairDl">⬇ DOWNLOAD FIXED FILE</button>
-      </div>
-    </section>
-  </div>
-
-  <!-- CONTROLS -->
-  <aside>
-    <section class="card">
-      <h2>TUNING <span class="sub">live · builds the launch URL</span></h2>
-      <div class="ctl">
-        <div class="ctlgroup">
-          <h3>EXPLOIT</h3>
-          <div class="crow"><label>attempts</label><input type="range" id="cAttempts" min="1" max="16" step="1"><output id="oAttempts"></output></div>
-          <div class="crow"><label>drain count</label><input type="range" id="cDrain" min="4" max="512" step="4"><output id="oDrain"></output></div>
-          <div class="crow"><label>drain size</label><select id="cDrainSz"><option value="0x4000">0x4000 · 16KB</option><option value="0x8000">0x8000 · 32KB</option><option value="0x10000">0x10000 · 64KB</option></select></div>
-          <div class="crow"><label>memory profile</label><select id="cMem"><option value="0">0 · full</option><option value="1">1 · balanced</option><option value="2">2 · low</option><option value="3">3 · very low</option><option value="4">4 · minimum</option><option value="5">5 · extreme</option></select></div>
-          <div class="crow"><label>auto-reloads</label><input type="range" id="cRetry" min="0" max="8" step="1"><output id="oRetry"></output></div>
-          <div class="crow"><label>verbose log</label><div class="toggle" id="cVerbose" role="switch" tabindex="0"></div></div>
-          <div class="crow"><label>on-screen log</label><div class="toggle" id="cLog" role="switch" tabindex="0"></div></div>
-        </div>
-        <div class="ctlgroup">
-          <h3>VISUALS</h3>
-          <div class="crow"><label>rain density</label><input type="range" id="cDensity" min="10" max="34" step="1"><output id="oDensity"></output></div>
-          <div class="crow"><label>rain speed</label><input type="range" id="cSpeed" min="0.2" max="3" step="0.1"><output id="oSpeed"></output></div>
-          <div class="crow"><label>glow</label><input type="range" id="cGlow" min="0" max="12" step="1"><output id="oGlow"></output></div>
-          <div class="crow"><label>scanlines</label><div class="toggle" id="cScan" role="switch" tabindex="0"></div></div>
-          <div class="crow"><label>theme</label>
-            <div class="swatches">
-              <div class="swatch sw-green" data-theme="green" title="phosphor"></div>
-              <div class="swatch sw-amber" data-theme="amber" title="amber"></div>
-              <div class="swatch sw-cyan" data-theme="cyan" title="ice"></div>
-              <div class="swatch sw-magenta" data-theme="magenta" title="neon"></div>
-            </div>
-          </div>
-        </div>
-        <div class="ctlgroup">
-          <h3>ACTIONS</h3>
-          <div class="actionrow">
-            <button class="abtn" id="resetBtn">RESET</button>
-            <button class="abtn" id="randBtn">RANDOMIZE</button>
-            <button class="abtn" id="exportBtn">EXPORT JSON</button>
-            <button class="abtn primary" id="launchBtn2">LAUNCH ▸</button>
-          </div>
-        </div>
-      </div>
-    </section>
-  </aside>
-</div>
-
-<footer>
-  host: <code class="k">python -m http.server 80</code> · or GitHub Pages (all .js in repo root) ·
-  payloads live in the vault, not the server · afterglow © well0nez · AGPL-3.0
-</footer>
-<div id="toasts"></div>
-
-<script>
-(function(){
-"use strict";
-/* ============================== state ============================== */
-var DEFAULTS={attempts:8,drain:16,drainsz:"0x4000",mem:0,retry:4,verbose:false,log:true,
-  density:18,speed:1,glow:6,scan:true,theme:"green",sound:true};
-var cfg=Object.assign({},DEFAULTS);
-try{var saved=JSON.parse(localStorage.getItem("phdeck-cfg")||"null");if(saved)cfg=Object.assign(cfg,saved);}catch(e){}
-function saveCfg(){try{localStorage.setItem("phdeck-cfg",JSON.stringify(cfg));}catch(e){}}
-var $=function(id){return document.getElementById(id);};
-var params=new URLSearchParams(location.search);
-var RUN_MODE=params.get("afterglow")==="run";
-var REQUIRED=["core.js","mem.js","int64.js","ps4_offsets.js","afterglow-g.js","jb-g.js"];
-var fileState={};   // name -> {present, syntax, mangled, error}
-var vault=new Map(); // name -> {name,size,bytes,first,added}
-var preflightDone=false, preflightOK=false;
-
-/* ============================== toasts ============================== */
-function toast(msg,kind){
-  var t=document.createElement("div");t.className="toast "+(kind||"");t.textContent=msg;
-  $("toasts").appendChild(t);
-  setTimeout(function(){t.style.opacity="0";t.style.transition="opacity .3s";setTimeout(function(){t.remove();},320);},3600);
-}
-
-/* ============================== sound ============================== */
-var AC=null,master=null;
-function audio(){if(AC)return AC;try{AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=cfg.sound?0.12:0;master.connect(AC.destination);}catch(e){AC=null;}return AC;}
-function blip(freq,dur,type,slide){
-  if(!cfg.sound)return;var ac=audio();if(!ac)return;if(ac.state==="suspended")ac.resume();
-  try{var o=ac.createOscillator(),g=ac.createGain();o.type=type||"square";o.frequency.value=freq;
-  if(slide)o.frequency.exponentialRampToValueAtTime(slide,ac.currentTime+dur);
-  g.gain.setValueAtTime(0.0001,ac.currentTime);g.gain.exponentialRampToValueAtTime(1,ac.currentTime+0.01);
-  g.gain.exponentialRampToValueAtTime(0.0001,ac.currentTime+dur);
-  o.connect(g);g.connect(master);o.start();o.stop(ac.currentTime+dur+0.02);}catch(e){}
-}
-function sClick(){blip(880,0.05,"square");}
-function sLaunch(){blip(220,0.4,"sawtooth",880);}
-function sGood(){blip(523,0.09,"square");setTimeout(function(){blip(659,0.09,"square");},90);setTimeout(function(){blip(784,0.14,"square");},180);}
-function sBad(){blip(160,0.3,"sawtooth",80);}
-document.addEventListener("pointerdown",function(){audio();if(AC&&AC.state==="suspended")AC.resume();},{once:false});
-function renderSound(){$("soundDot").className="dot"+(cfg.sound?"":" off");$("soundLbl").textContent=cfg.sound?"SOUND ON":"MUTED";if(master)master.gain.value=cfg.sound?0.12:0;}
-$("soundBtn").addEventListener("click",function(){cfg.sound=!cfg.sound;saveCfg();renderSound();sClick();});
-
-/* ============================== matrix rain ============================== */
-var canvas=$("rain"),ctx=canvas.getContext("2d"),drops=[],cols=0,lastT=0,acc=0;
-var GLYPHS="01アイウエオカキクケコサシスセソ0123456789ABCDEF<>/{}$#";
-function rainColor(){var m={green:"#2bff88",amber:"#ffb020",cyan:"#38e1ff",magenta:"#ff3d81"};return m[cfg.theme]||"#2bff88";}
-function sizeRain(){
-  var dpr=Math.min(window.devicePixelRatio||1,1.5);
-  canvas.width=Math.floor(innerWidth*dpr);canvas.height=Math.floor(innerHeight*dpr);
-  canvas.style.width=innerWidth+"px";canvas.style.height=innerHeight+"px";
-  ctx.setTransform(dpr,0,0,dpr,0,0);
-  cols=Math.ceil(innerWidth/cfg.density);
-  while(drops.length<cols)drops.push(Math.random()*-60);
-  drops.length=cols;
-}
-function rainFrame(t){
-  requestAnimationFrame(rainFrame);
-  if(document.hidden)return;
-  var dt=Math.min(0.1,(t-lastT)/1000||0);lastT=t;acc+=dt*cfg.speed*14;
-  if(acc<1)return;var steps=Math.floor(acc);acc-=steps;
-  ctx.fillStyle="rgba(0,0,0,0.08)";ctx.fillRect(0,0,innerWidth,innerHeight);
-  ctx.font=(cfg.density-3)+"px monospace";
-  ctx.shadowBlur=cfg.glow;ctx.shadowColor=rainColor();
-  ctx.fillStyle=rainColor();
-  for(var i=0;i<cols;i++){
-    var ch=GLYPHS[(Math.random()*GLYPHS.length)|0];
-    ctx.fillText(ch,i*cfg.density,drops[i]*cfg.density);
-    if(drops[i]*cfg.density>innerHeight&&Math.random()>0.975)drops[i]=0;
-    drops[i]+=steps;
-  }
-  ctx.shadowBlur=0;
-}
-sizeRain();requestAnimationFrame(rainFrame);
-var rsT=null;window.addEventListener("resize",function(){clearTimeout(rsT);rsT=setTimeout(sizeRain,150);});
-
-/* ============================== controls ============================== */
-function bindRange(id,out,key,fmt){
-  var el=$(id);el.value=cfg[key];
-  var o=$(out);function show(){o.textContent=fmt?fmt(cfg[key]):cfg[key];}
-  show();
-  el.addEventListener("input",function(){cfg[key]=parseFloat(el.value);show();saveCfg();applyVisuals();renderUrl();});
-}
-bindRange("cAttempts","oAttempts","attempts");
-bindRange("cDrain","oDrain","drain");
-bindRange("cRetry","oRetry","retry");
-bindRange("cDensity","oDensity","density",function(v){return v+"px";});
-bindRange("cSpeed","oSpeed","speed",function(v){return v.toFixed(1)+"×";});
-bindRange("cGlow","oGlow","glow",function(v){return v+"px";});
-$("cDrainSz").value=cfg.drainsz;
-$("cDrainSz").addEventListener("change",function(){cfg.drainsz=this.value;saveCfg();renderUrl();sClick();});
-$("cMem").value=String(cfg.mem);
-$("cMem").addEventListener("change",function(){cfg.mem=parseInt(this.value,10);saveCfg();renderUrl();sClick();});
-function bindToggle(id,key,cb){
-  var el=$(id);
-  function paint(){el.className="toggle"+(cfg[key]?" on":"");el.setAttribute("aria-checked",cfg[key]?"true":"false");}
-  paint();
-  function flip(){cfg[key]=!cfg[key];paint();saveCfg();sClick();if(cb)cb();}
-  el.addEventListener("click",flip);
-  el.addEventListener("keydown",function(e){if(e.key===" "||e.key==="Enter"){e.preventDefault();flip();}});
-}
-bindToggle("cVerbose","verbose",renderUrl);
-bindToggle("cLog","log",renderUrl);
-bindToggle("cScan","scan",applyVisuals);
-function applyVisuals(){
-  document.body.className="theme-"+cfg.theme+(cfg.scan?"":" no-scan")+(RUN_MODE?" runmode":"");
-  document.documentElement.style.setProperty("--glow",cfg.glow+"px");
-  document.documentElement.style.setProperty("--rain-cell",cfg.density+"px");
-  sizeRain();
-  document.querySelectorAll(".swatch").forEach(function(s){s.classList.toggle("sel",s.dataset.theme===cfg.theme);});
-}
-document.querySelectorAll(".swatch").forEach(function(s){
-  s.addEventListener("click",function(){cfg.theme=s.dataset.theme;saveCfg();applyVisuals();sClick();});
-});
-$("resetBtn").addEventListener("click",function(){cfg=Object.assign({},DEFAULTS);saveCfg();syncControls();applyVisuals();renderSound();renderUrl();toast("settings reset","info");sClick();});
-$("randBtn").addEventListener("click",function(){
-  cfg.attempts=4+((Math.random()*9)|0);cfg.drain=4+4*((Math.random()*16)|0);
-  cfg.drainsz=["0x4000","0x8000","0x10000"][(Math.random()*3)|0];
-  cfg.mem=(Math.random()*4)|0;cfg.retry=2+((Math.random()*5)|0);
-  saveCfg();syncControls();renderUrl();toast("heap parameters shuffled","info");sClick();
-});
-function syncControls(){
-  $("cAttempts").value=cfg.attempts;$("oAttempts").textContent=cfg.attempts;
-  $("cDrain").value=cfg.drain;$("oDrain").textContent=cfg.drain;
-  $("cRetry").value=cfg.retry;$("oRetry").textContent=cfg.retry;
-  $("cDensity").value=cfg.density;$("oDensity").textContent=cfg.density+"px";
-  $("cSpeed").value=cfg.speed;$("oSpeed").textContent=cfg.speed.toFixed(1)+"×";
-  $("cGlow").value=cfg.glow;$("oGlow").textContent=cfg.glow+"px";
-  $("cDrainSz").value=cfg.drainsz;$("cMem").value=String(cfg.mem);
-  $("cVerbose").className="toggle"+(cfg.verbose?" on":"");
-  $("cLog").className="toggle"+(cfg.log?" on":"");
-  $("cScan").className="toggle"+(cfg.scan?" on":"");
-}
-function buildParams(){
-  var p=new URLSearchParams();
-  p.set("afterglow","run");p.set("mode","kpstep");
-  if(cfg.log)p.set("log","1");
-  if(cfg.verbose)p.set("verbose","1");
-  p.set("attempts",String(cfg.attempts));
-  p.set("retry",String(cfg.retry));
-  if(cfg.mem>0)p.set("mem",String(cfg.mem));
-  p.append("g","drain:"+cfg.drain);
-  p.append("g","drainsz:"+cfg.drainsz);
-  p.set("deck","v1");
-  return p.toString();
-}
-function launchUrl(){return location.pathname.replace(/[^/]*$/,"")+"index.html?"+buildParams();}
-function renderUrl(){var u=$("urlPreview");if(u)u.innerHTML="<b>▸</b> "+launchUrl();}
-$("exportBtn").addEventListener("click",function(){
-  var data={tuning:cfg,launchUrl:location.origin+launchUrl(),vault:Array.from(vault.keys()),exported:new Date().toISOString()};
-  var blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
-  var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="phantomhen-config.json";a.click();
-  setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
-  toast("config exported","info");sClick();
-});
-function copyText(txt){
-  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(function(){toast("launch URL copied","info");},function(){fallbackCopy(txt);});}
-  else fallbackCopy(txt);
-}
-function fallbackCopy(txt){
-  var ta=document.createElement("textarea");ta.value=txt;ta.style.position="fixed";ta.style.opacity="0";
-  document.body.appendChild(ta);ta.select();
-  try{document.execCommand("copy");toast("launch URL copied","info");}catch(e){toast("copy failed — URL shown in preview","warn");}
-  ta.remove();
-}
-$("copyUrlBtn").addEventListener("click",function(){copyText(location.origin+launchUrl());sClick();});
-
-/* ============================== environment ============================== */
-(function(){
-  var ua=navigator.userAgent||"";
-  var m=ua.match(/PlayStation\s+4\/(\d+\.\d+)/);
-  var fw=$("fwChip");
-  if(m){fw.textContent="PS4 FW "+m[1];fw.className="chip ok";}
-  else{fw.textContent="DESKTOP / DEBUG";fw.className="chip warn";}
-  var env=$("envChip");
-  if(location.protocol==="file:"){env.textContent="file:// — BLOCKED";env.className="chip bad";
-    toast("open via http:// — modules cannot load from file://","bad");}
-  else{env.textContent=location.hostname||"local";env.className="chip ok";}
-})();
-
-/* ============================== IndexedDB vault ============================== */
-var dbPromise=null;
-function openDB(){
-  if(dbPromise)return dbPromise;
-  dbPromise=new Promise(function(res){
-    if(!window.indexedDB){res(null);return;}
-    try{
-      var req=indexedDB.open("phantomhen-vault",1);
-      req.onupgradeneeded=function(){req.result.createObjectStore("bins",{keyPath:"name"});};
-      req.onsuccess=function(){res(req.result);};
-      req.onerror=function(){res(null);};
-      req.onblocked=function(){res(null);};
-    }catch(e){res(null);}
-  });
-  return dbPromise;
-}
-function dbPut(rec){return openDB().then(function(db){if(!db)return;return new Promise(function(res){
-  try{var tx=db.transaction("bins","readwrite");tx.objectStore("bins").put(rec);tx.oncomplete=res;tx.onerror=res;}catch(e){res();}
-});});}
-function dbDel(name){return openDB().then(function(db){if(!db)return;return new Promise(function(res){
-  try{var tx=db.transaction("bins","readwrite");tx.objectStore("bins").delete(name);tx.oncomplete=res;tx.onerror=res;}catch(e){res();}
-});});}
-function dbAll(){return openDB().then(function(db){if(!db)return[];return new Promise(function(res){
-  try{var tx=db.transaction("bins","readonly");var rq=tx.objectStore("bins").getAll();rq.onsuccess=function(){res(rq.result||[]);};rq.onerror=function(){res([]);};}catch(e){res([]);}
-});});}
-function loadVault(){return dbAll().then(function(rows){
-  vault.clear();
-  rows.forEach(function(r){if(r&&r.bytes)vault.set(r.name,{name:r.name,size:r.bytes.byteLength,bytes:r.bytes,first:new Uint8Array(r.bytes)[0],added:r.added});});
-  renderVault();
-});}
-function renderVault(){
-  var list=$("vaultList");if(!list)return;list.innerHTML="";
-  if(vault.size===0){var d=document.createElement("div");d.className="hint";d.textContent="no payloads stored — the exploit will report HEN bin missing until you drop one here.";list.appendChild(d);}
-  vault.forEach(function(v){
-    var row=document.createElement("div");row.className="vrow";
-    var ok=v.first===0xE9;
-    row.innerHTML='<span class="badge '+(ok?"ok":"bad")+'">'+(ok?"0xE9 ✓":"0x"+v.first.toString(16)+" ✗")+'</span>'+
-      '<span class="nm"></span><span class="meta">'+v.size.toLocaleString()+" bytes</span>";
-    row.querySelector(".nm").textContent=v.name;
-    var x=document.createElement("button");x.className="xbtn";x.textContent="✕";x.title="remove";
-    x.addEventListener("click",function(){vault.delete(v.name);dbDel(v.name).then(renderVault);sClick();});
-    row.appendChild(x);list.appendChild(row);
-  });
-  var vl=$("vaultLine");
-  if(vl)vl.innerHTML=vault.size?("vault: <b>"+Array.from(vault.keys()).join(", ")+"</b> — injected at launch"):"vault: empty — drop a .bin below";
-}
-function ingestBin(file){
-  var reader=new FileReader();
-  reader.onload=function(){
-    var buf=reader.result;var u8=new Uint8Array(buf);
-    var name=file.name.toLowerCase().replace(/\.(txt|bin\.txt)$/,"");
-    if(!/\.bin$/.test(name))name=name+".bin";
-    if(u8.length===0){toast(file.name+" is empty","bad");sBad();return;}
-    var rec={name:name,bytes:buf,added:Date.now()};
-    vault.set(name,{name:name,size:u8.length,bytes:buf,first:u8[0],added:rec.added});
-    dbPut(rec).then(renderVault);
-    if(u8[0]!==0xE9){toast(name+" stored, but first byte is 0x"+u8[0].toString(16)+" — not a raw payload (needs 0xE9). Unzip it first.","warn");sBad();}
-    else{toast(name+" vaulted · "+u8.length.toLocaleString()+" bytes · will be served locally","info");sGood();}
-    updateLaunch();
-  };
-  reader.onerror=function(){toast("could not read "+file.name,"bad");sBad();};
-  reader.readAsArrayBuffer(file);
-}
-function wireDrop(zone,input,handler){
-  zone.addEventListener("click",function(){input.click();});
-  zone.addEventListener("dragover",function(e){e.preventDefault();zone.classList.add("over");});
-  zone.addEventListener("dragleave",function(){zone.classList.remove("over");});
-  zone.addEventListener("drop",function(e){e.preventDefault();zone.classList.remove("over");
-    Array.prototype.forEach.call(e.dataTransfer.files,handler);});
-  input.addEventListener("change",function(){Array.prototype.forEach.call(input.files,handler);input.value="";});
-}
-wireDrop($("binDrop"),$("binInput"),ingestBin);
-
-/* ============================== payload shims (fetch + XHR) ============================== */
-var PAYLOAD_NAMES=["hen1404.bin","hen1402_184.bin","hen.bin","goldhen.bin","payload.bin","payload2.bin"];
-function vaultNameFor(url){
-  try{
-    var clean=String(url).split("?")[0].split("#")[0];
-    var seg=decodeURIComponent(clean.substring(clean.lastIndexOf("/")+1)).trim().toLowerCase();
-    if(vault.has(seg))return seg;
-    if(PAYLOAD_NAMES.indexOf(seg)>=0&&vault.has(seg))return seg;
-  }catch(e){}
-  return null;
-}
-function installShims(){
-  if(window.__phShims)return;window.__phShims=true;
-  var nFetch=window.fetch?window.fetch.bind(window):null;
-  window.fetch=function(input,init){
-    var url=typeof input==="string"?input:(input&&input.url)||"";
-    var name=vaultNameFor(url);
-    if(name&&window.Response){
-      var rec=vault.get(name);
-      return Promise.resolve(new Response(rec.bytes.slice(0),{status:200,headers:{"Content-Type":"application/octet-stream"}}));
-    }
-    if(nFetch)return nFetch(input,init);
-    return Promise.reject(new Error("fetch unavailable"));
-  };
-  var XO=XMLHttpRequest.prototype.open,XS=XMLHttpRequest.prototype.send;
-  XMLHttpRequest.prototype.open=function(method,url){
-    this.__phName=vaultNameFor(url);
-    return XO.apply(this,arguments);
-  };
-  XMLHttpRequest.prototype.send=function(body){
-    var name=this.__phName;
-    if(name&&vault.has(name)){
-      var rec=vault.get(name);var xhr=this;
-      var buf=rec.bytes.slice(0);
-      setTimeout(function(){
-        try{
-          Object.defineProperty(xhr,"readyState",{value:4,configurable:true});
-          Object.defineProperty(xhr,"status",{value:200,configurable:true});
-          Object.defineProperty(xhr,"statusText",{value:"OK",configurable:true});
-          Object.defineProperty(xhr,"responseURL",{value:name,configurable:true});
-          if(xhr.responseType==="arraybuffer"||xhr.responseType===""){
-            Object.defineProperty(xhr,"response",{value:xhr.responseType==="arraybuffer"?buf:new TextDecoder().decode(buf),configurable:true});
-          }else{
-            Object.defineProperty(xhr,"response",{value:buf,configurable:true});
-          }
-          xhr.dispatchEvent(new Event("readystatechange"));
-          xhr.dispatchEvent(new Event("load"));
-          xhr.dispatchEvent(new Event("loadend"));
-        }catch(e){XS.call(xhr,body);}
-      },0);
-      return;
-    }
-    return XS.apply(this,arguments);
-  };
-}
-
-/* ============================== preflight ============================== */
-function xhrText(url){return new Promise(function(res){
-  try{
-    var x=new XMLHttpRequest();
-    x.open("GET",url+(url.indexOf("?")<0?"?":"&")+"_="+Date.now(),true);
-    x.onload=function(){res(x.status===200||x.status===0?x.responseText:null);};
-    x.onerror=function(){res(null);};
-    x.send();
-  }catch(e){res(null);}
-});}
-function stripModule(src){
-  return src
-    .replace(/import\s*\{[\s\S]*?\}\s*from\s*["'][^"']+["'];?/g,"")
-    .replace(/import\s+[\w$]+\s+from\s*["'][^"']+["'];?/g,"")
-    .replace(/import\s*["'][^"']+["'];?/g,"")
-    .replace(/export\s*\{[^}]*\}\s*;?/g,"")
-    .replace(/\bexport\s+default\s+/g,"")
-    .replace(/\bexport\s+/g,"");
-}
-function mangleCount(src){
-  var n=0;
-  n+=(src.match(/>\s>\s>/g)||[]).length;
-  n+=(src.match(/&\s&/g)||[]).length;
-  n+=(src.match(/=\s>/g)||[]).length;
-  n+=(src.match(/<\s</g)||[]).length;
-  n+=(src.match(/\btr\s+ue\b/g)||[]).length;
-  n+=(src.match(/"(hen1404\.bin|hen1402_184\.bin|libSceLibcInternal\.sprx|\/dev\/dipsw|undefined|number|object|function) "/g)||[]).length;
-  n+=(src.match(/[0-9a-f]{20,}"\s*\n\s*"/g)||[]).length;
-  return n;
-}
-function syntaxCheck(src){
-  try{new Function(stripModule(src));return null;}
-  catch(e){return e.message||String(e);}
-}
-function renderFiles(){
-  var list=$("fileList");list.innerHTML="";
-  REQUIRED.forEach(function(name){
-    var st=fileState[name]||{present:null};
-    var row=document.createElement("div");row.className="filerow";
-    var badge,txt;
-    if(st.present===null){badge="wait";txt="CHECKING";}
-    else if(!st.present){badge="bad";txt="MISSING · 404";}
-    else if(st.error){badge="bad";txt="SYNTAX ERROR";}
-    else if(st.mangled>0){badge="warn";txt="PARSE OK · "+st.mangled+" MANGLE HITS";}
-    else{badge="ok";txt="OK";}
-    row.innerHTML='<span class="badge '+badge+'">'+txt+'</span><span class="nm">'+name+'</span>';
-    list.appendChild(row);
-    if(st.error){var er=document.createElement("div");er.className="fileerr";er.textContent="↳ "+st.error+" — drop this file into the Repair Bench below.";list.appendChild(er);}
-    if(st.present===false){var er2=document.createElement("div");er2.className="fileerr";er2.textContent="↳ upload "+name+" to the same folder / repo root as this page.";list.appendChild(er2);}
-  });
-}
-function runPreflight(){
-  preflightDone=false;preflightOK=false;fileState={};renderFiles();updateLaunch();
-  var jobs=REQUIRED.map(function(name){
-    return xhrText(name).then(function(src){
-      if(src===null){fileState[name]={present:false};return;}
-      var err=syntaxCheck(src);
-      fileState[name]={present:true,error:err,mangled:mangleCount(src)};
-    });
-  });
-  Promise.all(jobs).then(function(){
-    preflightDone=true;
-    preflightOK=REQUIRED.every(function(n){return fileState[n]&&fileState[n].present&&!fileState[n].error;});
-    renderFiles();updateLaunch();
-    if(preflightOK){toast("all modules present and parse-clean","info");}
-    else{toast("preflight found problems — see the list","warn");sBad();}
-    // surface real fw_status from the offsets module (safe: defines only)
-    if(fileState["ps4_offsets.js"]&&fileState["ps4_offsets.js"].present&&!fileState["ps4_offsets.js"].error){
-      import("./ps4_offsets.js?deck="+Date.now()).then(function(mod){
-        var off=mod.PS4&&mod.PS4["14.04"];
-        if(off&&off.fw_status){$("expNote").textContent="14.04 table: "+off.fw_status;}
-      }).catch(function(){});
-    }
-  });
-}
-$("recheckBtn").addEventListener("click",function(){sClick();runPreflight();});
-
-/* ============================== repair bench ============================== */
-var repaired=null;
-function repairSource(src){
-  var hits=0;
-  function rep(re,to){src=src.replace(re,function(){hits++;return to;});}
-  rep(/>\s+>\s+>/g,">>>");
-  rep(/<\s+</g,"<<");
-  rep(/&\s+&/g,"&&");
-  rep(/=\s+>/g,"=>");
-  rep(/\btr\s+ue\b/g,"true");
-  // BOOTSTRAP hex strings missing '+' between lines
-  src=src.replace(/([0-9a-f]{16,})"\s*\n(\s*")/g,function(m,a,b){hits++;return a+'" +\n'+b;});
-  // curated string-literal fixes (identifiers / paths / query tokens only)
-  var pairs=[
-    ['"hen1404.bin "','"hen1404.bin"'],['"hen1402_184.bin "','"hen1402_184.bin"'],
-    ['"libSceLibcInternal.sprx "','"libSceLibcInternal.sprx"'],['"/dev/dipsw "','"\/dev\/dipsw"'],
-    ['"undefined "','"undefined"'],['"number "','"number"'],['"object "','"object"'],
-    ['"function "','"function"'],['"low "','"low"'],['"? "','"?"'],['" & "','"&"'],
-    ['"_= "','"_="'],['"g "','"g"'],['": "','":"'],['"0x "','"0x"'],
-    ['"drainsz "','"drainsz"'],['"slab "','"slab"'],['"bfly "','"bfly"'],['"sep "','"sep"'],
-    ['"early "','"early"'],['"guard "','"guard"'],['"pred "','"pred"'],['"final "','"final"'],
-    ['"12.50 "','"12.50"'],['"12.52 "','"12.52"'],['"1250.bin "','"1250.bin"'],
-    ['"msg "','"msg"'],['"log "','"log"'],['"done "','"done"'],['"fail "','"fail"']
-  ];
-  pairs.forEach(function(p){
-    var idx=src.indexOf(p[0]);
-    while(idx>=0){hits++;src=src.split(p[0]).join(p[1]);idx=src.indexOf(p[0]);}
-  });
-  return {src:src,hits:hits};
-}
-function ingestJs(file){
-  var reader=new FileReader();
-  reader.onload=function(){
-    var original=String(reader.result);
-    var before=mangleCount(original);
-    var errBefore=syntaxCheck(original);
-    var r=repairSource(original);
-    var errAfter=syntaxCheck(r.src);
-    repaired={name:file.name,src:r.src};
-    var f=$("repairFind");
-    f.innerHTML="";
-    function line(html){var d=document.createElement("div");d.innerHTML=html;f.appendChild(d);}
-    line("<b>"+file.name+"</b> · "+original.length.toLocaleString()+" chars");
-    line("mangle signatures found: <b>"+before+"</b> · replacements applied: <b>"+r.hits+"</b>");
-    line("parse before: "+(errBefore?'<b style="color:var(--danger)">'+errBefore+"</b>":'<span style="color:var(--acc)">clean</span>')+
-         " → after: "+(errAfter?'<b style="color:var(--danger)">'+errAfter+"</b>":'<span style="color:var(--acc)">clean ✓</span>'));
-    if(errAfter)line("still failing — re-download the raw original from the source repo (Raw → Save As), then re-apply only the fetchBytes XHR swap.");
-    $("repairActions").style.display=r.hits>0?"flex":"none";
-    if(r.hits>0){toast(r.hits+" fixes applied to "+file.name,"info");sGood();}else{toast("no known mangling found in "+file.name,"info");}
-  };
-  reader.readAsText(file);
-}
-wireDrop($("jsDrop"),$("jsInput"),ingestJs);
-$("repairDl").addEventListener("click",function(){
-  if(!repaired)return;
-  var blob=new Blob([repaired.src],{type:"text/javascript"});
-  var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=repaired.name;a.click();
-  setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
-  toast("fixed "+repaired.name+" downloaded — re-upload it (Upload files, not the web editor)","info");sClick();
-});
-
-/* ============================== launch ============================== */
-function updateLaunch(){
-  var b=$("launchBtn"),b2=$("launchBtn2"),line=$("readyLine");
-  if(RUN_MODE){b.style.display="none";b2.disabled=true;b2.textContent="RUNNING…";return;}
-  if(location.protocol==="file:"){b.disabled=true;b.textContent="OPEN VIA HTTP://";b.className="";line.textContent="modules cannot load from file:// — run python -m http.server 80";return;}
-  if(!preflightDone){b.disabled=true;b.textContent="CHECKING FILES…";b.className="";line.textContent="running preflight…";return;}
-  if(!preflightOK){b.disabled=true;b.textContent="FIX ISSUES ABOVE";b.className="";line.innerHTML="preflight blocked — missing or unparseable modules";return;}
-  b.disabled=false;b.textContent="LAUNCH NOOBHEN ▸";b.className="ready";b2.disabled=false;b2.textContent="LAUNCH ▸";
-  line.innerHTML=vault.size?"all modules clean · payload vaulted · <b>ready</b>":"all modules clean · <b>drop a payload into the vault</b> for HEN to start";
-}
-function doLaunch(){
-  if(RUN_MODE||!preflightOK)return;
-  if(!vault.size)toast("no payload in vault — the chain will run but stop at HEN preflight","warn");
-  sLaunch();
-  $("launchBtn").textContent="PIVOTING…";
-  setTimeout(function(){location.assign("index.html?"+buildParams());},350);
-}
-$("launchBtn").addEventListener("click",doLaunch);
-$("launchBtn2").addEventListener("click",doLaunch);
-
-/* ============================== stage tracking ============================== */
-var stageSeen={};
-function litStage(key,err){
-  var el=document.querySelector('.stage[data-s="'+key+'"]');
-  if(!el)return;
-  if(err){el.className="stage err";}
-  else if(!stageSeen[key]){el.className="stage lit";stageSeen[key]=true;sGood();}
-}
-function scanStages(text){
-  if(/PRIMITIVE-OK/.test(text))litStage("primitive");
-  if(/BASES\s+webkit=/.test(text))litStage("bases");
-  if(/gadget-table-fits-module\s+15\/15/.test(text))litStage("gadgets");
-  if(/Akatsuki KERNEL PORT|\[1\] leak:/.test(text))litStage("kernel");
-  if(/\[7b\] kernel patch preflight PASS|\[8\]\s+15 of 15/.test(text))litStage("patch");
-  if(/\[9\] jailbroken, uid 0/.test(text))litStage("root");
-  if(/HEN thread created/.test(text))litStage("hen");
-  if(/AG-FAIL|PROOF-FAIL|BLOCKED|HEN bin missing|exploit failed/.test(text)){
-    if(!stageSeen.__err){stageSeen.__err=true;sBad();
-      if(/HEN bin missing/.test(text))toast("payload missing — go back to the deck and drop the .bin into the vault","warn");
-      else if(/AG-FAIL/.test(text))toast("afterglow failed to load — run the Repair Bench on afterglow-g.js","bad");
-    }
-  }
-}
-function watchConsole(){
-  var out=$("out");
-  var mo=new MutationObserver(function(){scanStages(out.textContent||"");});
-  mo.observe(out,{childList:true,characterData:true,subtree:true});
-}
-
-/* ============================== run mode ============================== */
-function startRun(){
-  document.body.classList.add("runmode");
-  $("backDeck").style.display="";
-  $("consoleSub").textContent="live — engine output";
-  $("state").textContent="loading payload vault…";
-  loadVault().then(function(){
-    installShims();
-    var names=Array.from(vault.keys());
-    $("vaultLine").innerHTML=names.length?"vault injected: <b>"+names.join(", ")+"</b>":"vault empty — HEN preflight will stop the chain";
-    $("state").textContent="importing engine…";
-    watchConsole();
-    return import("./jb-g.js?deck="+Date.now());
-  }).catch(function(e){
-    $("state").textContent="engine import failed";$("state").className="fail";
-    var d=document.createElement("div");d.className="notice";
-    d.textContent="IMPORT FAILED: "+(e&&e.message?e.message:String(e))+" — check the Repair Bench on the deck.";
-    $("out").appendChild(d);sBad();
-  });
-}
-
-/* ============================== boot ============================== */
-applyVisuals();syncControls();renderSound();renderUrl();
-if(RUN_MODE){
-  startRun();
-}else{
-  loadVault().then(function(){updateLaunch();});
-  runPreflight();
-}
-})();
-</script>
-</body>
-</html><!DOCTYPE html>
-<!--
   NOOBHEN // CONTROL DECK — single-file host for the afterglow chain.
   1. Put this index.html next to: core.js mem.js int64.js ps4_offsets.js afterglow-g.js jb-g.js
   2. Host the folder (python -m http.server 80  ·or·  GitHub Pages). No .bin upload needed.
   3. Drop hen1404.bin / hen1402_184.bin into the VAULT below, then press LAUNCH.
      The vault serves payloads to the exploit from this browser — 404s are impossible.
+  Rebrand note: legacy "phantomhen-vault" / "phdeck-cfg" storage is migrated automatically.
 -->
 <html lang="en">
 <head>
@@ -1243,14 +361,17 @@ footer code.k{font-size:11px}
 var DEFAULTS={attempts:8,drain:16,drainsz:"0x4000",mem:0,retry:4,verbose:false,log:true,
   density:18,speed:1,glow:6,scan:true,theme:"green",sound:true};
 var cfg=Object.assign({},DEFAULTS);
-try{var saved=JSON.parse(localStorage.getItem("phdeck-cfg")||"null");if(saved)cfg=Object.assign(cfg,saved);}catch(e){}
-function saveCfg(){try{localStorage.setItem("phdeck-cfg",JSON.stringify(cfg));}catch(e){}}
+try{
+  var saved=JSON.parse(localStorage.getItem("noobhen-cfg")||localStorage.getItem("phdeck-cfg")||"null");
+  if(saved)cfg=Object.assign(cfg,saved);
+}catch(e){}
+function saveCfg(){try{localStorage.setItem("noobhen-cfg",JSON.stringify(cfg));}catch(e){}}
 var $=function(id){return document.getElementById(id);};
 var params=new URLSearchParams(location.search);
 var RUN_MODE=params.get("afterglow")==="run";
 var REQUIRED=["core.js","mem.js","int64.js","ps4_offsets.js","afterglow-g.js","jb-g.js"];
-var fileState={};   // name -> {present, syntax, mangled, error}
-var vault=new Map(); // name -> {name,size,bytes,first,added}
+var fileState={};
+var vault=new Map();
 var preflightDone=false, preflightOK=false;
 
 /* ============================== toasts ============================== */
@@ -1379,7 +500,7 @@ function buildParams(){
   if(cfg.mem>0)p.set("mem",String(cfg.mem));
   p.append("g","drain:"+cfg.drain);
   p.append("g","drainsz:"+cfg.drainsz);
-  p.set("deck","v1");
+  p.set("deck","v2");
   return p.toString();
 }
 function launchUrl(){return location.pathname.replace(/[^/]*$/,"")+"index.html?"+buildParams();}
@@ -1387,7 +508,7 @@ function renderUrl(){var u=$("urlPreview");if(u)u.innerHTML="<b>▸</b> "+launch
 $("exportBtn").addEventListener("click",function(){
   var data={tuning:cfg,launchUrl:location.origin+launchUrl(),vault:Array.from(vault.keys()),exported:new Date().toISOString()};
   var blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
-  var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="phantomhen-config.json";a.click();
+  var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="noobhen-config.json";a.click();
   setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
   toast("config exported","info");sClick();
 });
@@ -1416,16 +537,45 @@ $("copyUrlBtn").addEventListener("click",function(){copyText(location.origin+lau
   else{env.textContent=location.hostname||"local";env.className="chip ok";}
 })();
 
-/* ============================== IndexedDB vault ============================== */
+/* ============================== IndexedDB vault (with legacy migration) ============================== */
 var dbPromise=null;
+function migrateLegacy(db){
+  return new Promise(function(res){
+    try{if(localStorage.getItem("noobhen-vault-migrated")){res();return;}}catch(e){}
+    try{
+      var rq=indexedDB.open("phantomhen-vault",1);
+      rq.onupgradeneeded=function(){try{rq.result.createObjectStore("bins",{keyPath:"name"});}catch(e){}};
+      rq.onsuccess=function(){
+        var old=rq.result;
+        function finish(){try{localStorage.setItem("noobhen-vault-migrated","1");}catch(e){}try{old.close();}catch(e){}res();}
+        try{
+          var tx=old.transaction("bins","readonly");
+          var all=tx.objectStore("bins").getAll();
+          all.onsuccess=function(){
+            var rows=all.result||[];
+            if(!rows.length){finish();return;}
+            try{
+              var wtx=db.transaction("bins","readwrite");
+              var st=wtx.objectStore("bins");
+              rows.forEach(function(r){st.put(r);});
+              wtx.oncomplete=finish;wtx.onerror=finish;
+            }catch(e){finish();}
+          };
+          all.onerror=function(){try{old.close();}catch(e){}res();};
+        }catch(e){try{old.close();}catch(e2){}res();}
+      };
+      rq.onerror=function(){res();};
+    }catch(e){res();}
+  });
+}
 function openDB(){
   if(dbPromise)return dbPromise;
   dbPromise=new Promise(function(res){
     if(!window.indexedDB){res(null);return;}
     try{
-      var req=indexedDB.open("phantomhen-vault",1);
+      var req=indexedDB.open("noobhen-vault",1);
       req.onupgradeneeded=function(){req.result.createObjectStore("bins",{keyPath:"name"});};
-      req.onsuccess=function(){res(req.result);};
+      req.onsuccess=function(){var db=req.result;migrateLegacy(db).then(function(){res(db);},function(){res(db);});};
       req.onerror=function(){res(null);};
       req.onblocked=function(){res(null);};
     }catch(e){res(null);}
@@ -1501,7 +651,7 @@ function vaultNameFor(url){
   return null;
 }
 function installShims(){
-  if(window.__phShims)return;window.__phShims=true;
+  if(window.__nhShims)return;window.__nhShims=true;
   var nFetch=window.fetch?window.fetch.bind(window):null;
   window.fetch=function(input,init){
     var url=typeof input==="string"?input:(input&&input.url)||"";
@@ -1515,11 +665,11 @@ function installShims(){
   };
   var XO=XMLHttpRequest.prototype.open,XS=XMLHttpRequest.prototype.send;
   XMLHttpRequest.prototype.open=function(method,url){
-    this.__phName=vaultNameFor(url);
+    this.__nhName=vaultNameFor(url);
     return XO.apply(this,arguments);
   };
   XMLHttpRequest.prototype.send=function(body){
-    var name=this.__phName;
+    var name=this.__nhName;
     if(name&&vault.has(name)){
       var rec=vault.get(name);var xhr=this;
       var buf=rec.bytes.slice(0);
@@ -1611,7 +761,6 @@ function runPreflight(){
     renderFiles();updateLaunch();
     if(preflightOK){toast("all modules present and parse-clean","info");}
     else{toast("preflight found problems — see the list","warn");sBad();}
-    // surface real fw_status from the offsets module (safe: defines only)
     if(fileState["ps4_offsets.js"]&&fileState["ps4_offsets.js"].present&&!fileState["ps4_offsets.js"].error){
       import("./ps4_offsets.js?deck="+Date.now()).then(function(mod){
         var off=mod.PS4&&mod.PS4["14.04"];
@@ -1632,9 +781,7 @@ function repairSource(src){
   rep(/&\s+&/g,"&&");
   rep(/=\s+>/g,"=>");
   rep(/\btr\s+ue\b/g,"true");
-  // BOOTSTRAP hex strings missing '+' between lines
   src=src.replace(/([0-9a-f]{16,})"\s*\n(\s*")/g,function(m,a,b){hits++;return a+'" +\n'+b;});
-  // curated string-literal fixes (identifiers / paths / query tokens only)
   var pairs=[
     ['"hen1404.bin "','"hen1404.bin"'],['"hen1402_184.bin "','"hen1402_184.bin"'],
     ['"libSceLibcInternal.sprx "','"libSceLibcInternal.sprx"'],['"/dev/dipsw "','"\/dev\/dipsw"'],
