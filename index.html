@@ -22,11 +22,60 @@
 <body>
     <canvas id="matrix"></canvas>
     <div class="content">
-        <h1>NOOBHEN</h1>
+        <h1>PHANTOMHEN</h1>
         <p>PS4 14.00 / 14.02 / 14.04 WebKit + Kernel Exploit</p>
         <div id="count">Initializing...</div>
-        <script src="matrix.js"></script>
-        <script src="launch.js"></script>
     </div>
+
+    <script>
+        // MATRIX BACKGROUND
+        const canvas = document.getElementById("matrix");
+        const ctx = canvas.getContext("2d");
+        canvas.height = window.innerHeight;
+        canvas.width = window.innerWidth;
+        const letters = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        const fontSize = 14;
+        const columns = canvas.width / fontSize;
+        const drops = [];
+        for (let x = 0; x < columns; x++) drops[x] = 1;
+        function draw() {
+            ctx.fillStyle = "rgba(0, 0, 0, 0.05)";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = "#0F0";
+            ctx.font = fontSize + "px monospace";
+            for (let i = 0; i < drops.length; i++) {
+                const text = letters[Math.floor(Math.random() * letters.length)];
+                ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+                if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) drops[i] = 0;
+                drops[i]++;
+            }
+        }
+        setInterval(draw, 33);
+        window.addEventListener("resize", () => {
+            canvas.height = window.innerHeight;
+            canvas.width = window.innerWidth;
+        });
+
+        // LAUNCH LOGIC
+        const countEl = document.getElementById("count");
+        const content = document.querySelector(".content");
+        const DEST = "launch.html?v=hen184-1404-v3&log=1&afterglow=run&mode=kpstep&g=drain:16&g=drainsz:0x4000";
+        
+        const btn = document.createElement("button");
+        btn.id = "startBtn";
+        btn.textContent = "LAUNCH PHANTOMHEN";
+        btn.style.display = "none";
+        if (content) content.appendChild(btn);
+
+        function go() {
+            if (countEl) countEl.textContent = "[ PHANTOMHEN LAUNCHING ]";
+            if (btn) btn.disabled = true;
+            location.href = DEST;
+        }
+
+        btn.style.display = "";
+        btn.addEventListener("click", go);
+        if (countEl) countEl.textContent = "PhantomHEN ready. Click to begin.";
+    </script>
 </body>
 </html>
