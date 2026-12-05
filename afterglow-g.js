@@ -1801,15 +1801,30 @@ async function attempt(ctx, opts) {
 
 /* ------------------------------------------------------- Payload Loader */
 
-async function fetchBytes(url, tag) {
-  try {
-    const r = await fetch(url + (url.indexOf("?") < 0 ? "?" : "&") + "_=" + Date.now());
-    if (!r.ok) { say("[" + tag + "] " + url + " HTTP " + r.status); return null; }
-    return new Uint8Array(await r.arrayBuffer());
-  } catch (e) {
-    say("[" + tag + "] " + url + " unreachable: " + (e && e.message));
-    return null;
-  }
+async /* REPLACE THE EXISTING fetchBytes FUNCTION WITH THIS: */
+function fetchBytes(url, tag) {
+  return new Promise(function(resolve) {
+    const xhr = new XMLHttpRequest();
+    // Append timestamp to bypass PS4's aggressive GitHub Pages cache
+    xhr.open('GET', url + '?nocache=' + Date.now(), true);
+    xhr.responseType = 'arraybuffer';
+    
+    xhr.onload = function() {
+      if (xhr.status === 200 || xhr.status === 0) {
+        resolve(new Uint8Array(xhr.response));
+      } else {
+        say("[" + tag + "] " + url + " HTTP " + xhr.status);
+        resolve(null);
+      }
+    };
+    
+    xhr.onerror = function() {
+      say("[" + tag + "] " + url + " network error (CORS/MIME block)");
+      resolve(null);
+    };
+    
+    xhr.send();
+  });
 }
 
 async function loadPayload(url, vorab) {
