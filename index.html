@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PhantomHEN 14.04</title>
+    <style>
+        body { margin: 0; background: #000; color: #0f0; font-family: 'Courier New', monospace; overflow: hidden; }
+        canvas { position: fixed; top: 0; left: 0; z-index: 0; }
+        .content { position: relative; z-index: 1; text-align: center; padding-top: 20vh; }
+        h1 { font-size: 3em; text-shadow: 0 0 15px #0f0; letter-spacing: 5px; margin: 0; }
+        p { font-size: 1.2em; color: #888; margin-top: 10px; }
+        button { 
+            font-size: 1.5em; padding: 20px 50px; background: transparent; color: #0f0; 
+            border: 2px solid #0f0; cursor: pointer; margin-top: 30px; font-family: inherit;
+            text-transform: uppercase; letter-spacing: 2px; transition: all 0.2s;
+        }
+        button:hover { background: #0f0; color: #000; box-shadow: 0 0 20px #0f0; }
+        #count { font-size: 1.2em; margin-top: 20px; color: #0f0; }
+    </style>
+</head>
+<body>
+    <canvas id="matrix"></canvas>
+    <div class="content">
+        <h1>PHANTOMHEN</h1>
+        <p>PS4 14.00 / 14.02 / 14.04 WebKit + Kernel Exploit</p>
+        <div id="count">Initializing...</div>
+        <script src="matrix.js"></script>
+        <script src="launch.js"></script>
+    </div>
+</body>
+</html>
