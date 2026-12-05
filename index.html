@@ -38,13 +38,8 @@
         }
         .warn { 
             color: #ff0; border-color: #ff0; margin-top: 30px; 
-            font-size: 0.95em; max-width: 600px; text-align: center; line-height: 1.6;
+            font-size: 0.9em; max-width: 600px; text-align: center; line-height: 1.6;
             padding: 15px; border: 1px dashed #ff0; background: rgba(255, 255, 0, 0.05);
-        }
-        .error-box {
-            color: #f33; border-color: #f33; margin-top: 30px; 
-            font-size: 1em; max-width: 600px; text-align: center; line-height: 1.6;
-            padding: 20px; border: 2px solid #f33; background: rgba(255, 50, 50, 0.1);
         }
     </style>
 </head>
@@ -55,20 +50,18 @@
         <div class="sub">PS4 14.00 / 14.02 / 14.04 — WEBKIT + KERNEL</div>
         <div class="status" id="status">Ready to launch</div>
         
-        <a href="launch.html?v=hen184-1404-v3&log=1&afterglow=run&mode=kpstep&g=drain:16&g=drainsz:0x4000" id="startBtn" class="launch-btn">LAUNCH PHANTOMHEN</a>
+        <a href="launch.html?v=hen184-1404-v3&log=1&afterglow=run&mode=kpstep&g=drain:16&g=drainsz:0x4000&t=2" id="startBtn" class="launch-btn">LAUNCH PHANTOMHEN</a>
         
         <div class="warn" id="instructions">
-            ⚠️ MUST BE RUN OVER HTTP, NOT FILE://<br>
-            1. Open terminal/command prompt in this folder.<br>
-            2. Run: <b>python -m http.server 80</b><br>
-            3. On your PS4 browser, go to: <b>http://YOUR_PC_IP</b>
+            ⚠️ GITHUB PAGES DEPLOYMENT<br>
+            1. Ensure <b>hen1404.bin</b> (or hen1402_184.bin) is uploaded to this repo.<br>
+            2. If it hangs on "Initializing...", hard-refresh the PS4 browser (Options button).<br>
+            3. The exploit uses XHR to bypass GitHub Pages MIME restrictions.
         </div>
     </div>
 
     <script>
-    // ============================================================================
-    // MATRIX BACKGROUND (Zero dependencies, instant load)
-    // ============================================================================
+    // MATRIX BACKGROUND (Inline to prevent script loading hangs)
     (function() {
         const canvas = document.getElementById("matrix");
         const ctx = canvas.getContext("2d");
@@ -100,36 +93,6 @@
             }
         }
         setInterval(draw, 33);
-    })();
-
-    // ============================================================================
-    // ENVIRONMENT LOCK (Prevents the "stuck" hang by blocking bad environments)
-    // ============================================================================
-    (function() {
-        const instructions = document.getElementById("instructions");
-        const status = document.getElementById("status");
-        const btn = document.getElementById("startBtn");
-        
-        const isFile = location.protocol === "file:";
-        const isGithub = location.hostname.includes("github") || location.hostname.includes("github.io");
-        
-        if (isFile || isGithub) {
-            status.textContent = isFile ? "ERROR: Open via HTTP, not file://" : "ERROR: GitHub Pages is blocked";
-            status.style.color = "#f33";
-            status.style.borderColor = "#f33";
-            status.style.background = "rgba(255, 50, 50, 0.1)";
-            
-            btn.style.borderColor = "#555";
-            btn.style.color = "#555";
-            btn.style.pointerEvents = "none";
-            btn.style.opacity = "0.3";
-            btn.removeAttribute("href");
-            
-            instructions.className = "error-box";
-            instructions.innerHTML = isFile 
-                ? "You are opening this file directly. The PS4 browser blocks local file exploits and module loading.<br><br><b>FIX:</b><br>1. Open terminal in this folder.<br>2. Run: <b>python -m http.server 80</b><br>3. On PS4, go to: <b>http://YOUR_PC_IP</b>"
-                : "GitHub Pages blocks the required ES module loading and fetch requests for this exploit chain.<br><br><b>FIX:</b><br>You MUST download this folder and host it locally on your own network using a simple HTTP server (like Python or Node).";
-        }
     })();
     </script>
 </body>
