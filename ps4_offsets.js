@@ -1,7 +1,13 @@
 export const PS4 = {
-  "11.00": {
-    fw_status: "state=proven step4q=90/0 reboot=0 kernel_rvas=5/5-vs-dump",
-
+  PS4["14.04"] = Object.assign({}, PS4["14.02"], {
+  k_stubs: { 662: 0x2ccb0, 663: 0x2c3e0, ... },   // libkernel syscall stubs
+  k_prison0:   0x0111fa18,
+  k_rootvnode: 0x02136e90,
+  k_sysent:    0x01102b70,
+  k1404_allproc: 0x01b28538,
+  k1404_memcpy:  0x002bdac0,
+  ...hundreds of k1404_* offsets, all from sha256:02a24fef...
+});
     k_idt_rsvd: 0x2d2430,
 
     wk_expm1_builtin: 0x2193f30,
